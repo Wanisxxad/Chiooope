@@ -1,117 +1,130 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TNG MOD MANAGER</title>
+    <title>TNG MOD MANAGER PRO</title>
     <style>
-        /* 1. تصميم الواجهة الأساسية */
-        :root { --main: #0066cc; --bg: #050505; }
-        body { background: var(--bg); color: white; font-family: sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        :root { --main: #0066cc; --bg: #050505; --card: #111; }
+        body { background: var(--bg); color: white; font-family: sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; transition: 0.3s; }
         
-        /* شريط العنوان */
-        .header { padding: 20px; border-bottom: 1px solid #222; text-align: center; color: var(--main); font-weight: bold; font-size: 20px; text-shadow: 0 0 10px var(--main); }
+        .header { padding: 15px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; background: #0a0a0a; }
+        .logo { color: var(--main); font-weight: bold; font-size: 20px; text-shadow: 0 0 10px var(--main); }
 
-        /* حاوية الصفحات */
-        .page { display: none; flex-grow: 1; padding: 20px; overflow-y: auto; }
-        .active-page { display: block; }
+        .page { display: none; flex-grow: 1; padding: 15px; overflow-y: auto; padding-bottom: 90px; }
+        .active-page { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from {opacity:0} to {opacity:1} }
 
         /* ستايل المودات */
-        .mod-card { background: #111; border: 1px solid #222; border-radius: 15px; padding: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-        .btn-open { background: var(--main); color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; }
+        .mod-card { background: var(--card); border: 1px solid #222; padding: 15px; border-radius: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-install { background: var(--main); color: white; border: none; padding: 10px 18px; border-radius: 10px; font-weight: bold; box-shadow: 0 0 10px var(--main); cursor: pointer; }
 
         /* ستايل الإعدادات (12 ستايل) */
-        .themes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .color-box { height: 50px; border-radius: 10px; border: 2px solid #333; cursor: pointer; }
+        .themes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 10px; }
+        .theme-item { height: 65px; border-radius: 12px; border: 2px solid #333; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; transition: 0.2s; }
+        .theme-item:active { transform: scale(0.9); }
 
-        /* شريط التنقل السفلي - هادا هو الصح */
-        .bottom-nav { background: #0f0f0f; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 15px 0; border-radius: 20px 20px 0 0; }
-        .nav-btn { background: none; border: none; color: #555; font-weight: bold; cursor: pointer; font-size: 14px; }
-        .nav-btn.active { color: var(--main); transform: scale(1.1); transition: 0.3s; }
+        /* شريط التنقل */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #0f0f0f; display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #222; border-radius: 20px 20px 0 0; z-index: 1000; }
+        .nav-link { background: none; border: none; color: #555; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .nav-link.active { color: var(--main); text-shadow: 0 0 10px var(--main); }
     </style>
 </head>
 <body>
 
-    <div class="header" id="main-title">TNG MODS</div>
+    <div class="header">
+        <div class="logo">TNG MANAGER</div>
+        <div id="status" style="font-size: 12px; color: #555;">متصل ✅</div>
+    </div>
 
     <div id="page-mods" class="page active-page">
-        <div class="mod-card">
-            <div><b>Jujutsu Kaisen V2</b><br><small style="color:#555">Mod by TNG</small></div>
-            <button class="btn-open" onclick="window.location.href='minecraft://'">OPEN</button>
+        <h3 style="margin-top:0">المودات المتوفرة</h3>
+        <div id="mod-list">
+            <div class="mod-card">
+                <div><b>One Piece Mod V1</b><br><small>TNG Exclusive</small></div>
+                <button class="btn-install" onclick="launchMinecraft()">فتح اللعبة</button>
+            </div>
         </div>
-        <div id="user-mods"></div> </div>
+    </div>
 
     <div id="page-add" class="page">
-        <div style="text-align:center; margin-top:50px;">
-            <div style="font-size:70px; margin-bottom:20px;">📂</div>
-            <h3>اختر مود من هاتفك</h3>
-            <input type="file" id="fileIn" style="display:none" onchange="addNewItem(this)">
-            <button class="btn-open" style="padding:15px 30px;" onclick="document.getElementById('fileIn').click()">إضافة ملف .mcpack</button>
+        <div style="text-align:center; margin-top:60px;">
+            <div style="font-size:80px; margin-bottom:20px;">📦</div>
+            <h3>إضافة مود جديد</h3>
+            <p style="color:#666">اختر ملف .mcpack من هاتفك</p>
+            <input type="file" id="modInput" style="display:none" onchange="addMod(this)">
+            <button class="btn-install" style="padding:15px 30px" onclick="document.getElementById('modInput').click()">+ رفع المود</button>
         </div>
     </div>
 
     <div id="page-settings" class="page">
-        <h3 style="text-align:center;">تغيير ستايل التطبيق</h3>
-        <div class="themes-grid" id="themes"></div>
+        <h3 style="text-align:center">تخصيص الستايل (12 لون)</h3>
+        <div class="themes-grid" id="themeContainer"></div>
     </div>
 
     <div class="bottom-nav">
-        <button class="nav-btn active" onclick="changePage('mods', this)">المودات</button>
-        <button class="nav-btn" onclick="changePage('add', this)">+ إضافة</button>
-        <button class="nav-btn" onclick="changePage('settings', this)">⚙️ إعدادات</button>
+        <button class="nav-link active" onclick="showTab('mods', this)">المودات</button>
+        <button class="nav-link" onclick="showTab('add', this)">+ إضافة</button>
+        <button class="nav-link" onclick="showTab('settings', this)">⚙️ إعدادات</button>
     </div>
 
     <script>
-        // 1. وظيفة التنقل بين الصفحات
-        function changePage(targetId, btn) {
-            // إخفاء كل الصفحات
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
-            // إظهار الصفحة اللي ضغطت عليها
-            document.getElementById('page-' + targetId).classList.add('active-page');
-            
-            // تحديث الأزرار التحتانية
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            // تغيير العنوان الفوقاني
-            const titles = {mods: 'TNG MODS', add: 'إضافة مود جديد', settings: 'إعدادات TNG'};
-            document.getElementById('main-title').innerText = titles[targetId];
+        // 1. الكود السحري لفتح ماين كرافت (يحل مشكلة ERR_UNKNOWN_URL_SCHEME)
+        function launchMinecraft() {
+            // هادا الرابط يفتح اللعبة ديراكت من وسط التطبيق
+            window.location.href = "intent://#Intent;scheme=minecraft;package=com.mojang.minecraftpe;end";
         }
 
-        // 2. توليد 12 ستايل في صفحة الإعدادات
-        const colors = ['#0066cc', '#ff0055', '#00ff88', '#ffcc00', '#9900ff', '#ff4400', '#00ffff', '#ffffff', '#ff8800', '#aa0000', '#55ff55', '#444444'];
-        const themeGrid = document.getElementById('themes');
-        colors.forEach(c => {
+        // 2. نظام التنقل
+        function showTab(id, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            document.getElementById('page-' + id).classList.add('active-page');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // 3. توليد الـ 12 ستايل
+        const themes = [
+            {n:'أزرق نيون', c:'#0066cc'}, {n:'أحمر ناري', c:'#ff4400'}, 
+            {n:'أخضر ميتريكس', c:'#00ff88'}, {n:'وردي كايبر', c:'#ff0055'},
+            {n:'بنفسجي قاسي', c:'#9900ff'}, {n:'ذهبي TNG', c:'#ffcc00'},
+            {n:'سماوي جليدي', c:'#00ffff'}, {n:'أبيض نقي', c:'#ffffff'},
+            {n:'برتقالي شمسي', c:'#ff8800'}, {n:'رمادي مات', c:'#444444'},
+            {n:'أخضر غابة', c:'#004400'}, {n:'أسود عميق', c:'#111111'}
+        ];
+
+        const container = document.getElementById('themeContainer');
+        themes.forEach(t => {
             const div = document.createElement('div');
-            div.className = 'color-box';
-            div.style.backgroundColor = c;
+            div.className = 'theme-item';
+            div.style.borderColor = t.c;
+            div.style.color = t.c;
+            div.innerText = t.n;
             div.onclick = () => {
-                document.documentElement.style.setProperty('--main', c);
-                localStorage.setItem('tng_color', c); // حفظ اللون في الذاكرة
+                document.documentElement.style.setProperty('--main', t.c);
+                localStorage.setItem('tng_color_save', t.c);
             };
-            themeGrid.appendChild(div);
+            container.appendChild(div);
         });
 
-        // 3. وظيفة إضافة مود جديد
-        function addNewItem(input) {
+        // 4. وظيفة إضافة مود (وهمية للتجربة)
+        function addMod(input) {
             if(input.files[0]) {
                 const name = input.files[0].name;
-                const list = document.getElementById('user-mods');
-                list.innerHTML += `
+                document.getElementById('mod-list').innerHTML += `
                     <div class="mod-card">
-                        <div><b>${name}</b><br><small style="color:#00ff88">تمت الإضافة بنجاح</small></div>
-                        <button class="btn-open" onclick="window.location.href='minecraft://'">OPEN</button>
+                        <div><b>${name}</b><br><small>تمت الإضافة</small></div>
+                        <button class="btn-install" onclick="launchMinecraft()">فتح اللعبة</button>
                     </div>
                 `;
-                alert("تم إضافة المود! ارجع لصفحة المودات.");
-                // يرجعك لصفحة المودات تلقائياً
-                changePage('mods', document.querySelectorAll('.nav-btn')[0]);
+                alert("تمت إضافة المود بنجاح ✅");
+                showTab('mods', document.querySelectorAll('.nav-link')[0]);
             }
         }
 
-        // تحميل اللون المحفوظ عند فتح التطبيق
+        // تحميل الستايل المحفوظ
         window.onload = () => {
-            const saved = localStorage.getItem('tng_color');
+            const saved = localStorage.getItem('tng_color_save');
             if(saved) document.documentElement.style.setProperty('--main', saved);
         }
     </script>
